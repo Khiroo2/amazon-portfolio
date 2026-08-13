@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050807">
+<title>АМАЗОНКА — Лёгкие планеты</title>
+<meta name="description" content="Иммерсивное путешествие в сердце Амазонки.">
+
+<style>
+:root{
+  --bg:#030605;
+  --white:#f1f3ed;
+  --muted:rgba(241,243,237,.62);
+  --line:rgba(255,255,255,.18);
+  --green:#b8d9aa;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--white);
+  font-family:Georgia,"Times New Roman",serif;
+  overflow-x:hidden;
+}
+body.locked{overflow:hidden}
+button,a{font:inherit;color:inherit}
+a{text-decoration:none}
+
+.scroll-space{
+  position:relative;
+  z-index:5;
+}
+.scene{
+  height:100svh;
+  min-height:620px;
+  position:relative;
+}
+.scene:last-child{height:100svh}
+
+.cinema{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  background:#030605;
+  overflow:hidden;
+}
+.bg-layer{
+  position:absolute;
+  inset:-5%;
+  opacity:0;
+  transform:scale(1.08);
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  transition:
+    opacity 1.25s var(--ease),
+    transform 7s var(--ease),
+    filter 1.25s var(--ease);
+  filter:saturate(.72) contrast(1.08) brightness(.62);
+}
+.bg-layer::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.66),rgba(0,0,0,.18) 52%,rgba(0,0,0,.62)),
+    linear-gradient(0deg,rgba(0,0,0,.78),transparent 45%,rgba(0,0,0,.42));
+}
+.bg-layer.active{
+  opacity:1;
+  transform:scale(1);
+  filter:saturate(.92) contrast(1.05) brightness(.68);
+}
+.bg-layer.final{
+  background:
+    radial-gradient(circle at 50% 45%,rgba(71,112,73,.26),transparent 34%),
+    #030605;
+}
+.bg-layer.final::after{
+  background:
+    radial-gradient(circle at center,transparent 0%,rgba(0,0,0,.26) 48%,rgba(0,0,0,.72) 100%);
+}
+
+.grain{
+  position:fixed;
+  inset:-50%;
+  z-index:20;
+  pointer-events:none;
+  opacity:.075;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+  animation:grain .18s steps(2) infinite;
+}
+@keyframes grain{
+  0%{transform:translate3d(0,0,0)}
+  25%{transform:translate3d(2%,-1%,0)}
+  50%{transform:translate3d(-1%,2%,0)}
+  75%{transform:translate3d(1%,1%,0)}
+  100%{transform:translate3d(-2%,-1%,0)}
+}
+
+.vignette{
+  position:fixed;
+  inset:0;
+  z-index:10;
+  pointer-events:none;
+  background:radial-gradient(circle at center,transparent 34%,rgba(0,0,0,.3) 72%,rgba(0,0,0,.72) 100%);
+}
+
+.progress-top{
+  position:fixed;
+  z-index:50;
+  top:0;left:0;
+  width:100%;
+  height:2px;
+  background:rgba(255,255,255,.08);
+}
+.progress-top i{
+  display:block;
+  width:0;
+  height:100%;
+  background:var(--green);
+  box-shadow:0 0 12px rgba(184,217,170,.45);
+}
+
+.hud{
+  position:fixed;
+  z-index:50;
+  top:28px;
+  left:30px;
+  right:30px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  pointer-events:none;
+  font:10px/1.2 Arial,sans-serif;
+  letter-spacing:.28em;
+  text-transform:uppercase;
+  color:rgba(255,255,255,.55);
+}
+.hud .right{text-align:right}
+
+.side-nav{
+  position:fixed;
+  z-index:55;
+  top:50%;
+  right:31px;
+  transform:translateY(-50%);
+  display:flex;
+  align-items:center;
+  gap:12px;
+  pointer-events:none;
+}
+.side-track{
+  width:2px;
+  height:205px;
+  position:relative;
+  overflow:hidden;
+  border-radius:99px;
+  background:rgba(255,255,255,.14);
+}
+.side-fill{
+  position:absolute;
+  left:0;top:0;
+  width:100%;
+  height:0;
+  border-radius:99px;
+  background:linear-gradient(var(--green),rgba(184,217,170,.2));
+  box-shadow:0 0 14px rgba(184,217,170,.35);
+  transition:height .5s var(--ease);
+}
+.side-number{
+  color:rgba(255,255,255,.65);
+  font:10px/1 Arial,sans-serif;
+  letter-spacing:.2em;
+}
+
+.sound{
+  position:fixed;
+  z-index:60;
+  right:29px;
+  bottom:28px;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:11px 14px;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:999px;
+  background:rgba(3,6,5,.38);
+  backdrop-filter:blur(13px);
+  color:rgba(255,255,255,.72);
+  cursor:pointer;
+  font:10px/1 Arial,sans-serif;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  transition:.35s ease;
+}
+.sound:hover,.sound.on{
+  color:var(--green);
+  border-color:rgba(184,217,170,.45);
+  background:rgba(3,6,5,.6);
+}
+.sound-dot{
+  width:7px;height:7px;
+  border-radius:50%;
+  background:currentColor;
+  box-shadow:0 0 9px currentColor;
+}
+.sound.on .sound-dot{animation:audioPulse 1.3s ease-in-out infinite}
+@keyframes audioPulse{
+  50%{transform:scale(.55);opacity:.45}
+}
+
+.content{
+  position:relative;
+  z-index:30;
+  width:min(1160px,calc(100% - 52px));
+  min-height:100svh;
+  margin:auto;
+  display:flex;
+  align-items:center;
+}
+.content.center{justify-content:center;text-align:center}
+.content.left{justify-content:flex-start}
+.content.right{justify-content:flex-end}
+
+.copy{
+  width:min(650px,100%);
+  opacity:.18;
+  transform:translateY(34px);
+  transition:opacity .85s var(--ease),transform .95s var(--ease);
+}
+.scene.active .copy{
+  opacity:1;
+  transform:translateY(0);
+}
+.center .copy{width:min(760px,100%)}
+
+.eyebrow{
+  color:var(--muted);
+  margin-bottom:23px;
+  font:10px/1.2 Arial,sans-serif;
+  letter-spacing:.32em;
+  text-transform:uppercase;
+}
+h1,h2{
+  font-weight:400;
+  letter-spacing:-.055em;
+  line-height:.91;
+}
+h1{
+  font-size:clamp(66px,12.5vw,180px);
+  text-transform:uppercase;
+}
+h2{
+  font-size:clamp(52px,8vw,108px);
+  max-width:800px;
+}
+.lead{
+  margin-top:30px;
+  max-width:580px;
+  color:rgba(255,255,255,.78);
+  font-size:clamp(18px,2vw,25px);
+  line-height:1.48;
+  font-style:italic;
+}
+.number{
+  display:inline-flex;
+  align-items:center;
+  gap:13px;
+  margin-bottom:23px;
+  color:rgba(255,255,255,.55);
+  font:10px/1 Arial,sans-serif;
+  letter-spacing:.25em;
+  text-transform:uppercase;
+}
+.number:before{
+  content:"";
+  width:38px;height:1px;
+  background:rgba(255,255,255,.35);
+}
+.text{
+  margin-top:30px;
+  max-width:560px;
+  color:rgba(255,255,255,.76);
+  font-size:clamp(17px,1.65vw,22px);
+  line-height:1.72;
+}
+.fact{
+  margin-top:38px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+  display:flex;
+  gap:18px;
+  color:rgba(255,255,255,.52);
+  font:10px/1.5 Arial,sans-serif;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+.fact strong{
+  color:var(--white);
+  font-size:20px;
+  font-weight:400;
+  letter-spacing:.04em;
+}
+
+.scroll-hint{
+  margin-top:78px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:13px;
+  color:rgba(255,255,255,.46);
+  font:9px/1 Arial,sans-serif;
+  letter-spacing:.28em;
+  text-transform:uppercase;
+}
+.scroll-hint:after{
+  content:"";
+  width:1px;height:58px;
+  background:linear-gradient(var(--green),transparent);
+  animation:hint 1.9s ease-in-out infinite;
+}
+@keyframes hint{
+  50%{transform:translateY(8px);opacity:.3}
+}
+
+.final{
+  min-height:100svh;
+}
+.final-card{
+  width:min(930px,100%);
+  text-align:center;
+}
+.final-card .lead{margin-left:auto;margin-right:auto}
+.author{
+  margin-top:48px;
+}
+.author-label{
+  color:var(--muted);
+  font:9px/1 Arial,sans-serif;
+  letter-spacing:.34em;
+  text-transform:uppercase;
+}
+.author-name{
+  margin-top:17px;
+  font-size:clamp(30px,4vw,54px);
+  letter-spacing:.02em;
+}
+.author-line{
+  width:54px;height:1px;
+  margin:22px auto 0;
+  background:rgba(184,217,170,.55);
+}
+.actions{
+  margin-top:31px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:11px;
+}
+.action{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:175px;
+  padding:14px 20px;
+  border:1px solid rgba(184,217,170,.38);
+  border-radius:999px;
+  background:rgba(3,6,5,.25);
+  color:rgba(255,255,255,.82);
+  font:10px/1 Arial,sans-serif;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:.35s ease;
+  backdrop-filter:blur(8px);
+}
+.action:hover{
+  transform:translateY(-3px);
+  background:rgba(184,217,170,.09);
+  border-color:rgba(184,217,170,.72);
+  color:#fff;
+}
+.back{
+  display:inline-flex;
+  margin-top:38px;
+  color:rgba(255,255,255,.48);
+  font:9px/1 Arial,sans-serif;
+  letter-spacing:.23em;
+  text-transform:uppercase;
+  transition:.3s ease;
+}
+.back:hover{color:var(--green)}
+
+footer{
+  position:relative;
+  z-index:30;
+  padding:22px 30px 30px;
+  display:flex;
+  justify-content:space-between;
+  color:rgba(255,255,255,.28);
+  font:9px/1.4 Arial,sans-serif;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+}
+
+@media(max-width:700px){
+  .hud{top:17px;left:17px;right:17px}
+  .hud .right{display:none}
+  .side-nav{right:12px}
+  .side-track{height:145px}
+  .side-number{display:none}
+  .sound{right:16px;bottom:16px;padding:10px 12px}
+  .content{width:calc(100% - 38px)}
+  .content.left,.content.right{justify-content:center}
+  .copy{width:100%;text-align:center}
+  .text{margin-left:auto;margin-right:auto;line-height:1.62}
+  .fact{justify-content:center;flex-direction:column;gap:7px}
+  .actions{flex-direction:column;align-items:center}
+  .action{width:min(280px,100%)}
+  footer{padding:20px 18px 28px;flex-direction:column;gap:8px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{
+    animation:none!important;
+    transition-duration:.01ms!important;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="cinema" aria-hidden="true">
+  <div class="bg-layer active" data-bg="0" style="background-image:url('assets/01-vhod.jpg')"></div>
+  <div class="bg-layer" data-bg="1" style="background-image:url('assets/02-krona.jpg')"></div>
+  <div class="bg-layer" data-bg="2" style="background-image:url('assets/03-ten.jpg')"></div>
+  <div class="bg-layer" data-bg="3" style="background-image:url('assets/04-reka.jpg')"></div>
+  <div class="bg-layer" data-bg="4" style="background-image:url('assets/05-noch.jpg')"></div>
+  <div class="bg-layer final" data-bg="5"></div>
+</div>
+
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<div class="progress-top"><i id="topProgress"></i></div>
+
+<div class="hud">
+  <span>АМАЗОНКА</span>
+  <span class="right" id="counter">01 / 06</span>
+</div>
+
+<aside class="side-nav" aria-label="Прогресс">
+  <div class="side-track"><div class="side-fill" id="sideFill"></div></div>
+  <div class="side-number" id="sideNumber">01</div>
+</aside>
+
+<button class="sound" id="soundButton" type="button" aria-label="Включить звук">
+  <span class="sound-dot"></span>
+  <span id="soundText">ЗВУК ВЫКЛ</span>
+</button>
+
+<audio id="ambient" src="assets/amazon-jungle.mp3" loop preload="auto"></audio>
+
+<main class="scroll-space">
+  <section class="scene active" data-scene="0">
+    <div class="content center">
+      <div class="copy">
+        <div class="eyebrow">Лёгкие планеты</div>
+        <h1>Амазонка</h1>
+        <p class="lead">Есть места, где человек не чувствует себя хозяином.<br>Он просто становится гостем.</p>
+        <div class="scroll-hint">начать путешествие</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="1">
+    <div class="content left">
+      <div class="copy">
+        <div class="number">01 — Вход</div>
+        <h2>Лес закрывается за спиной.</h2>
+        <p class="text">Сначала исчезает дорога. Потом небо. Остаётся влажный воздух, зелёный свет и ощущение, что за каждым следующим шагом начинается ещё один мир.</p>
+        <div class="fact"><strong>ПЕРВЫЙ ШАГ</strong><span>дальше направление выбирает уже лес</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="2">
+    <div class="content right">
+      <div class="copy">
+        <div class="number">02 — Крона</div>
+        <h2>Мир над головой.</h2>
+        <p class="text">Высоко над землёй переплетаются ветви, лианы и листья. Здесь жизнь не заканчивается там, где заканчивается почва — она просто продолжается выше.</p>
+        <div class="fact"><strong>40 М</strong><span>высота некоторых ярусов тропического леса</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="3">
+    <div class="content left">
+      <div class="copy">
+        <div class="number">03 — Тень</div>
+        <h2>Чем ниже — тем тише.</h2>
+        <p class="text">Свет растворяется в листве. Влажная земля становится почти чёрной, а каждый звук кажется ближе, чем он есть.</p>
+        <div class="fact"><strong>ТЕНЬ</strong><span>здесь всё движется медленнее, но жизнь не останавливается</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="4">
+    <div class="content right">
+      <div class="copy">
+        <div class="number">04 — Река</div>
+        <h2>Вода помнит путь.</h2>
+        <p class="text">Туман стелется над тёмной водой, отражая последние краски неба. Река проходит сквозь лес, словно знает его историю лучше любого человека.</p>
+        <div class="fact"><strong>6 400 КМ</strong><span>примерная длина Амазонки</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="5">
+    <div class="content center">
+      <div class="copy final-card">
+        <div class="eyebrow">Конец маршрута</div>
+        <h2>Лес остаётся<br>внутри.</h2>
+        <p class="lead">Ты можешь закрыть эту страницу.<br>Но ощущение места, где человек — всего лишь гость, остаётся.</p>
+
+        <div class="author">
+          <div class="author-label">Создатель</div>
+          <div class="author-name">Кошелев Илья Вадимович</div>
+          <div class="author-line"></div>
+        </div>
+
+        <div class="actions">
+          <a class="action" href="https://t.me/all_might_symbol" target="_blank" rel="noopener">Связаться в Telegram</a>
+          <a class="action" href="tel:+79334294564">+7 933 429-45-64</a>
+          <button class="action" id="shareButton" type="button">Поделиться</button>
+        </div>
+
+        <a class="back" href="#start" id="backToStart">Вернуться в начало</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>АМАЗОНКА · 2026</span>
+  <span>Иммерсивный демонстрационный проект</span>
+</footer>
+
+<script>
+const scenes = [...document.querySelectorAll('.scene')];
+const backgrounds = [...document.querySelectorAll('.bg-layer')];
+const progress = document.querySelector('#topProgress');
+const counter = document.querySelector('#counter');
+const sideFill = document.querySelector('#sideFill');
+const sideNumber = document.querySelector('#sideNumber');
+
+let activeScene = 0;
+let soundUnlocked = false;
+
+function setScene(index){
+  index = Math.max(0, Math.min(scenes.length - 1, index));
+  activeScene = index;
+
+  scenes.forEach((scene, i) => scene.classList.toggle('active', i === index));
+  backgrounds.forEach((bg, i) => bg.classList.toggle('active', i === index));
+
+  const n = String(index + 1).padStart(2, '0');
+  counter.textContent = `${n} / 06`;
+  sideNumber.textContent = n;
+}
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if(entry.isIntersecting){
+      setScene(Number(entry.target.dataset.scene));
+    }
+  });
+}, {threshold:0.58});
+
+scenes.forEach(scene => observer.observe(scene));
+
+function updateProgress(){
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const p = max > 0 ? window.scrollY / max : 0;
+  progress.style.width = `${p * 100}%`;
+  sideFill.style.height = `${p * 100}%`;
+}
+window.addEventListener('scroll', updateProgress, {passive:true});
+updateProgress();
+
+/* ---------------- SOUND ---------------- */
+const ambient = document.querySelector('#ambient');
+const soundButton = document.querySelector('#soundButton');
+const soundText = document.querySelector('#soundText');
+
+ambient.volume = 0.18;
+
+function soundUI(on){
+  soundButton.classList.toggle('on', on);
+  soundText.textContent = on ? 'ЗВУК ВКЛ' : 'ЗВУК ВЫКЛ';
+  soundButton.setAttribute('aria-label', on ? 'Выключить звук' : 'Включить звук');
+}
+
+async function startSound(){
+  try{
+    await ambient.play();
+    soundUnlocked = true;
+    soundUI(true);
+  }catch(e){
+    soundUI(false);
+  }
+}
+
+function unlockFromUserAction(){
+  if(ambient.paused) startSound();
+  window.removeEventListener('wheel', unlockFromWheel);
+  window.removeEventListener('touchstart', unlockFromTouch);
+  window.removeEventListener('pointerdown', unlockFromPointer);
+  window.removeEventListener('keydown', unlockFromKey);
+  window.removeEventListener('click', unlockFromClick);
+}
+
+function unlockFromClick(){
+  unlockFromUserAction();
+}
+
+function unlockFromWheel(){
+  unlockFromUserAction();
+}
+function unlockFromTouch(){
+  unlockFromUserAction();
+}
+function unlockFromPointer(){
+  unlockFromUserAction();
+}
+function unlockFromKey(){
+  unlockFromUserAction();
+}
+
+/* На ПК — первое движение колеса запускает звук.
+   На телефоне — первое касание/свайп.
+   Если браузер разрешает autoplay, пробуем запустить сразу. */
+startSound();
+window.addEventListener('wheel', unlockFromWheel, {passive:true});
+window.addEventListener('touchstart', unlockFromTouch, {passive:true});
+window.addEventListener('pointerdown', unlockFromPointer, {passive:true});
+window.addEventListener('keydown', unlockFromKey);
+window.addEventListener('click', unlockFromClick);
+
+soundButton.addEventListener('click', async () => {
+  if(ambient.paused) await startSound();
+  else{
+    ambient.pause();
+    soundUI(false);
+  }
+});
+
+/* ---------------- SHARE ---------------- */
+const shareButton = document.querySelector('#shareButton');
+
+shareButton.addEventListener('click', async () => {
+  const data = {
+    title:'АМАЗОНКА — Лёгкие планеты',
+    text:'Иммерсивное путешествие в сердце Амазонки.',
+    url:window.location.href
+  };
+
+  try{
+    if(navigator.share){
+      await navigator.share(data);
+    }else if(navigator.clipboard){
+      await navigator.clipboard.writeText(window.location.href);
+      const old = shareButton.textContent;
+      shareButton.textContent = 'ССЫЛКА СКОПИРОВАНА';
+      setTimeout(()=>shareButton.textContent = old, 1800);
+    }else{
+      window.prompt('Скопируй ссылку:', window.location.href);
+    }
+  }catch(e){}
+});
+
+document.querySelector('#backToStart').addEventListener('click', e => {
+  e.preventDefault();
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+</script>
+</body>
+</html>
